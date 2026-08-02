@@ -18,6 +18,8 @@ import {
 } from "../services/githubApi.js";
 import { filterByQuery } from "../utils/search.js";
 
+const GITHUB_FEEDBACK_KEY = "pgp:github-oauth-feedback";
+
 export function GithubPage() {
   const { activeProject, canEditActiveProject, projectSource } = useProjects();
   const { searchQuery } = useWorkspaceUi();
@@ -73,13 +75,13 @@ export function GithubPage() {
   useEffect(() => {
     let active = true;
 
-    getGithubConnectionStatus()
-      .then((connection) => {
-        if (active) setGithubConnection(connection);
-      })
-      .catch(() => {
-        if (active) setGithubConnection(null);
-      });
+    refreshGithubConnection(active);
+
+    const callbackFeedback = localStorage.getItem(GITHUB_FEEDBACK_KEY);
+    if (callbackFeedback) {
+      setSyncFeedback(callbackFeedback);
+      localStorage.removeItem(GITHUB_FEEDBACK_KEY);
+    }
 
     function handleGithubConnected(event) {
       setGithubConnection(event.detail);
@@ -93,6 +95,18 @@ export function GithubPage() {
       window.removeEventListener("pgp:github-connected", handleGithubConnected);
     };
   }, []);
+
+  async function refreshGithubConnection(active = true) {
+    try {
+      const connection = await getGithubConnectionStatus();
+      if (active) setGithubConnection(connection);
+    } catch (error) {
+      if (active) {
+        setGithubConnection(null);
+        setSyncFeedback(error.message);
+      }
+    }
+  }
 
   async function loadRepositories(active = true) {
     if (!activeProject) {

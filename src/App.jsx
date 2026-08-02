@@ -3,6 +3,7 @@ import { Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./contexts/AuthContext.jsx";
 import { ProjectProvider } from "./contexts/ProjectContext.jsx";
 import { AppLayout } from "./layouts/AppLayout.jsx";
+import { AuthCallbackPage } from "./pages/AuthCallbackPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 
 const BugsPage = lazy(() => import("./pages/BugsPage.jsx").then((module) => ({ default: module.BugsPage })));
@@ -19,6 +20,7 @@ const WikiPage = lazy(() => import("./pages/WikiPage.jsx").then((module) => ({ d
 function App() {
   return (
     <Routes>
+      <Route path="/auth/callback" element={<AuthCallbackPage />} />
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
         <Route

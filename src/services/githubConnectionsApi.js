@@ -6,7 +6,7 @@ const GITHUB_API_VERSION = "2022-11-28";
 export async function connectGithubAccount() {
   if (!hasSupabaseConfig) throw new Error("Supabase nao configurado.");
 
-  const redirectTo = `${window.location.origin}/github`;
+  const redirectTo = `${window.location.origin}/auth/callback?next=/github`;
   const { data, error } = await supabase.auth.linkIdentity({
     provider: "github",
     options: {
