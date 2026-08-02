@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./assets/pgp-logo.png" alt="Logo do PGP" width="180">
+<img src="./src/assets/pgp-logo.png" alt="Logo do PGP" width="180">
 
 # PGP
 
