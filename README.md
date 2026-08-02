@@ -119,16 +119,23 @@ O frontend tenta usar `github-sync` primeiro. Se a funcao nao existir, ele usa a
 
 ### OAuth por usuario
 
-Para que cada usuario sincronize apenas repositorios aos quais a propria conta GitHub tem acesso:
+Para que cada usuario sincronize apenas repositorios aos quais a propria conta GitHub tem acesso, use a Edge Function `github-oauth`.
 
-1. Crie um OAuth App no GitHub com callback:
+1. Crie um OAuth App no GitHub com callback da Edge Function:
 
 ```text
-https://seu-projeto.supabase.co/auth/v1/callback
+https://seu-projeto.supabase.co/functions/v1/github-oauth/callback
 ```
 
-2. Ative o provider GitHub no Supabase em `Authentication > Sign In / Providers`.
-3. Adicione as URLs locais em `Authentication > URL Configuration`:
+2. Salve o Client ID e o Client Secret como secrets no Supabase:
+
+```bash
+supabase secrets set GITHUB_OAUTH_CLIENT_ID=seu_client_id --project-ref seu-project-ref
+supabase secrets set GITHUB_OAUTH_CLIENT_SECRET=seu_client_secret --project-ref seu-project-ref
+supabase secrets set APP_ORIGIN=https://sua-url.vercel.app --project-ref seu-project-ref
+```
+
+3. Adicione as URLs locais em `Authentication > URL Configuration` para o login principal do app:
 
 ```text
 http://localhost:5173/**
@@ -138,9 +145,14 @@ http://127.0.0.1:4173/**
 ```
 
 4. Execute `supabase-github-connections-schema.sql`.
-5. Implante novamente a Edge Function `github-sync`.
+5. Implante as Edge Functions:
 
-Depois disso, o botao `Conectar GitHub` na tela GitHub salva a conexao do usuario atual. A Edge Function usa esse token por usuario e deixa `GITHUB_TOKEN` apenas como fallback de desenvolvimento.
+```bash
+supabase functions deploy github-oauth --project-ref seu-project-ref
+supabase functions deploy github-sync --project-ref seu-project-ref
+```
+
+Depois disso, o botao `Conectar GitHub` na tela GitHub inicia o OAuth proprio do PGP, salva a conexao do usuario atual e usa esse token por usuario na sincronizacao. `GITHUB_TOKEN` fica apenas como fallback de desenvolvimento.
 
 ## Proximos Passos
 

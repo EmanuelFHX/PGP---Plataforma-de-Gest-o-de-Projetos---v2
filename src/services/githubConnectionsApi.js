@@ -1,21 +1,20 @@
 import { hasSupabaseConfig, supabase } from "./supabaseClient.js";
 
-const GITHUB_SCOPES = "repo read:user user:email";
 const GITHUB_API_VERSION = "2022-11-28";
 
 export async function connectGithubAccount() {
   if (!hasSupabaseConfig) throw new Error("Supabase nao configurado.");
 
-  const redirectTo = `${window.location.origin}/auth/callback?next=/github`;
-  const { data, error } = await supabase.auth.linkIdentity({
-    provider: "github",
-    options: {
-      scopes: GITHUB_SCOPES,
-      redirectTo,
+  const { data, error } = await supabase.functions.invoke("github-oauth", {
+    body: {
+      redirectOrigin: window.location.origin,
     },
   });
 
   if (error) throw new Error(error.message);
+  if (!data?.authorizeUrl) throw new Error("A Edge Function nao retornou a URL de autorizacao do GitHub.");
+
+  window.location.assign(data.authorizeUrl);
   return data;
 }
 
@@ -23,14 +22,12 @@ export async function saveGithubProviderToken(session) {
   if (!hasSupabaseConfig || !session?.provider_token) return null;
 
   const githubUser = await getGithubUser(session.provider_token);
-  const scopes = typeof session.provider_token === "string" ? GITHUB_SCOPES.split(" ") : [];
-
   const { data, error } = await supabase
     .rpc("save_github_connection", {
       p_access_token: session.provider_token,
       p_github_username: githubUser.login,
       p_github_user_id: githubUser.id,
-      p_scopes: scopes,
+      p_scopes: ["repo", "read:user", "user:email"],
     })
     .single();
 

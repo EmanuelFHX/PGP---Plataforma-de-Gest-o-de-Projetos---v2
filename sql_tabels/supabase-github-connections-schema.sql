@@ -9,10 +9,21 @@ create table if not exists public.github_connections (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.github_oauth_states (
+  state text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  redirect_origin text not null,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default now() + interval '10 minutes'
+);
+
 alter table public.github_connections enable row level security;
+alter table public.github_oauth_states enable row level security;
 
 revoke all on table public.github_connections from anon;
 revoke all on table public.github_connections from authenticated;
+revoke all on table public.github_oauth_states from anon;
+revoke all on table public.github_oauth_states from authenticated;
 
 create or replace function public.save_github_connection(
   p_access_token text,

@@ -83,6 +83,20 @@ export function GithubPage() {
       localStorage.removeItem(GITHUB_FEEDBACK_KEY);
     }
 
+    const params = new URLSearchParams(window.location.search);
+    const githubOauth = params.get("github_oauth");
+    if (githubOauth === "connected") {
+      const githubUser = params.get("github_user");
+      setSyncFeedback(`Conta GitHub conectada${githubUser ? ` como ${githubUser}` : ""}.`);
+      window.history.replaceState({}, "", "/github");
+      refreshGithubConnection(true);
+    }
+
+    if (githubOauth === "error") {
+      setSyncFeedback(params.get("message") || "Nao foi possivel conectar a conta GitHub.");
+      window.history.replaceState({}, "", "/github");
+    }
+
     function handleGithubConnected(event) {
       setGithubConnection(event.detail);
       setSyncFeedback("Conta GitHub conectada. Agora a sincronizacao usa o token desse usuario.");
