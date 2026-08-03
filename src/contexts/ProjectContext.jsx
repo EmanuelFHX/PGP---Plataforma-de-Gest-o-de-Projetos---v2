@@ -94,6 +94,7 @@ export function ProjectProvider({ children }) {
     () => ({
       activeProject,
       activeProjectId: activeProject?.id || "",
+      activeProjectMembers,
       activeProjectRole,
       canEditActiveProject,
       canManageActiveProject,
@@ -105,6 +106,7 @@ export function ProjectProvider({ children }) {
     }),
     [
       activeProject,
+      activeProjectMembers,
       activeProjectRole,
       canEditActiveProject,
       canManageActiveProject,

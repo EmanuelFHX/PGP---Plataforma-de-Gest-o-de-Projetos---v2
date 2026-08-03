@@ -949,6 +949,21 @@ button:disabled {
   margin-right: -8px;
 }
 
+.participant-stack {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+}
+
+.participant-stack .avatar {
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 3px #17243a;
+}
+
+.participant-stack .avatar.more {
+  font-size: 0.82rem;
+}
+
 .member-row .btn {
   min-width: 154px;
   margin-left: auto;
