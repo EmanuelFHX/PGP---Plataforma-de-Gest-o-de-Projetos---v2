@@ -516,6 +516,7 @@ button:disabled {
   border-bottom: 1px solid var(--line-soft);
   background: transparent;
   color: var(--text);
+  cursor: pointer;
   padding: 14px 16px;
   text-align: left;
 }
@@ -554,6 +555,19 @@ button:disabled {
 .notification-item small {
   color: var(--faint);
   font-weight: 800;
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.notification-actions .btn {
+  min-height: 34px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
 }
 
 .notification-empty,
@@ -615,6 +629,48 @@ button:disabled {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.pending-invite-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: 1250px;
+  margin: 14px 34px -8px;
+  border: 1px solid #24496e;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(18, 48, 82, 0.96), rgba(13, 23, 40, 0.96));
+  padding: 12px 14px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.pending-invite-notice > div:first-child {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+
+.pending-invite-notice strong {
+  color: var(--text);
+}
+
+.pending-invite-notice span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pending-invite-notice > div:last-child {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.pending-invite-notice .btn {
+  min-height: 38px;
+  padding-inline: 14px;
 }
 
 .hero {
@@ -2569,6 +2625,21 @@ button:disabled {
     align-items: flex-start;
     flex-direction: column;
     margin: 12px 20px -8px;
+  }
+
+  .pending-invite-notice {
+    align-items: stretch;
+    flex-direction: column;
+    margin: 12px 20px -8px;
+  }
+
+  .pending-invite-notice span {
+    white-space: normal;
+  }
+
+  .pending-invite-notice > div:last-child {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 
   .role-notice span {

@@ -110,7 +110,8 @@ export function AppLayout() {
       />
       <main className="main">
         <WorkspaceUiProvider scope={location.pathname}>
-          <Topbar meta={meta} />
+          <Topbar meta={meta} onInviteResponse={handleInviteResponse} />
+          <PendingInvitesNotice invites={pendingInvites} onRespond={handleInviteResponse} />
           <ProjectRoleNotice
             isProjectScoped={isProjectScopedPath(location.pathname)}
             project={activeProject}
@@ -144,6 +145,33 @@ export function AppLayout() {
           onSaved={handleSaveSettings}
         />
       )}
+    </div>
+  );
+}
+
+function PendingInvitesNotice({ invites, onRespond }) {
+  if (!invites.length) return null;
+
+  const firstInvite = invites[0];
+  const extraCount = invites.length - 1;
+
+  return (
+    <div className="pending-invite-notice">
+      <div>
+        <strong>Convite pendente</strong>
+        <span>
+          Voce foi convidado para o projeto {firstInvite.projectId}
+          {extraCount > 0 ? ` e mais ${extraCount} projeto${extraCount === 1 ? "" : "s"}.` : "."}
+        </span>
+      </div>
+      <div>
+        <button className="btn secondary" onClick={() => onRespond(firstInvite.id, false)}>
+          Recusar
+        </button>
+        <button className="btn primary" onClick={() => onRespond(firstInvite.id, true)}>
+          Aceitar
+        </button>
+      </div>
     </div>
   );
 }
@@ -223,7 +251,7 @@ function Sidebar({ pathname, onOpenProfile, onOpenSettings, profile, settings, u
   );
 }
 
-function Topbar({ meta }) {
+function Topbar({ meta, onInviteResponse }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { activeProjectId, canEditActiveProject, canManageActiveProject, projects, setActiveProjectId } = useProjects();
@@ -265,7 +293,7 @@ function Topbar({ meta }) {
             <input value={searchQuery} placeholder={meta.search} onChange={(event) => setSearchQuery(event.target.value)} />
           </label>
         )}
-        <NotificationsMenu projects={projects} user={user} />
+        <NotificationsMenu projects={projects} user={user} onInviteResponse={onInviteResponse} />
         {actionButtons.map((action, index) => {
           const Icon = buttonIcon(action);
           const isSync = action.includes("Sincron");

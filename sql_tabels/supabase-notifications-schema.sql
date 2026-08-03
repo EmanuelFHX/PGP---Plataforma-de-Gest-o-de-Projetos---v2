@@ -112,6 +112,177 @@ after insert on public.activity_events
 for each row
 execute function public.notify_project_activity();
 
+create or replace function public.notify_project_invite()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  recipient_id uuid;
+  project_name text;
+begin
+  if new.status <> 'pending' then
+    return new;
+  end if;
+
+  if tg_op = 'UPDATE'
+    and old.status is not distinct from new.status
+    and old.role is not distinct from new.role
+  then
+    return new;
+  end if;
+
+  select profiles.id
+  into recipient_id
+  from public.profiles
+  where lower(profiles.email) = lower(new.member_email)
+  limit 1;
+
+  if recipient_id is null or recipient_id = new.invited_by then
+    return new;
+  end if;
+
+  select projects.name
+  into project_name
+  from public.projects
+  where projects.id = new.project_id;
+
+  insert into public.notifications (
+    recipient_id,
+    actor_id,
+    project_id,
+    type,
+    title,
+    description,
+    entity_type,
+    entity_id,
+    created_at
+  )
+  select
+    recipient_id,
+    new.invited_by,
+    new.project_id,
+    'project.invite',
+    'Convite para projeto',
+    'Voce foi convidado para participar de ' || coalesce(project_name, 'um projeto') || '.',
+    'project_invite',
+    new.id::text,
+    now()
+  where not exists (
+    select 1
+    from public.notifications
+    where notifications.recipient_id = recipient_id
+      and notifications.type = 'project.invite'
+      and notifications.entity_id = new.id::text
+  );
+
+  return new;
+end;
+$$;
+
+revoke all on function public.notify_project_invite() from public;
+
+drop trigger if exists project_members_notify_invite on public.project_members;
+create trigger project_members_notify_invite
+after insert or update of status, role on public.project_members
+for each row
+execute function public.notify_project_invite();
+
+create or replace function public.notify_pending_invites_for_profile()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if new.email is null then
+    return new;
+  end if;
+
+  insert into public.notifications (
+    recipient_id,
+    actor_id,
+    project_id,
+    type,
+    title,
+    description,
+    entity_type,
+    entity_id,
+    created_at
+  )
+  select
+    new.id,
+    project_members.invited_by,
+    project_members.project_id,
+    'project.invite',
+    'Convite para projeto',
+    'Voce foi convidado para participar de ' || coalesce(projects.name, 'um projeto') || '.',
+    'project_invite',
+    project_members.id::text,
+    project_members.created_at
+  from public.project_members
+  left join public.projects
+    on projects.id = project_members.project_id
+  where project_members.status = 'pending'
+    and lower(project_members.member_email) = lower(new.email)
+    and new.id <> project_members.invited_by
+    and not exists (
+      select 1
+      from public.notifications
+      where notifications.recipient_id = new.id
+        and notifications.type = 'project.invite'
+        and notifications.entity_id = project_members.id::text
+    );
+
+  return new;
+end;
+$$;
+
+revoke all on function public.notify_pending_invites_for_profile() from public;
+
+drop trigger if exists profiles_notify_pending_invites on public.profiles;
+create trigger profiles_notify_pending_invites
+after insert or update of email on public.profiles
+for each row
+execute function public.notify_pending_invites_for_profile();
+
+insert into public.notifications (
+  recipient_id,
+  actor_id,
+  project_id,
+  type,
+  title,
+  description,
+  entity_type,
+  entity_id,
+  created_at
+)
+select
+  profiles.id,
+  project_members.invited_by,
+  project_members.project_id,
+  'project.invite',
+  'Convite para projeto',
+  'Voce foi convidado para participar de ' || coalesce(projects.name, 'um projeto') || '.',
+  'project_invite',
+  project_members.id::text,
+  project_members.created_at
+from public.project_members
+join public.profiles
+  on lower(profiles.email) = lower(project_members.member_email)
+left join public.projects
+  on projects.id = project_members.project_id
+where project_members.status = 'pending'
+  and profiles.id <> project_members.invited_by
+  and not exists (
+    select 1
+    from public.notifications
+    where notifications.recipient_id = profiles.id
+      and notifications.type = 'project.invite'
+      and notifications.entity_id = project_members.id::text
+  );
+
 do $$
 begin
   alter publication supabase_realtime add table public.notifications;

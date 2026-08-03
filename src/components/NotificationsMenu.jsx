@@ -9,7 +9,7 @@ import {
   subscribeToNotifications,
 } from "../services/notificationsApi.js";
 
-export function NotificationsMenu({ projects = [], user }) {
+export function NotificationsMenu({ onInviteResponse, projects = [], user }) {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -91,6 +91,28 @@ export function NotificationsMenu({ projects = [], user }) {
     }
   }
 
+  async function handleInviteAction(event, notification, accepted) {
+    event.stopPropagation();
+    setFeedback("");
+
+    if (!onInviteResponse || !notification.entityId) {
+      setFeedback("Nao foi possivel responder este convite.");
+      return;
+    }
+
+    try {
+      await onInviteResponse(notification.entityId, accepted);
+
+      if (!notification.readAt) {
+        setUnreadCount((current) => Math.max(0, current - 1));
+      }
+
+      setNotifications((current) => current.filter((item) => item.id !== notification.id));
+    } catch (error) {
+      setFeedback(notificationError(error));
+    }
+  }
+
   return (
     <div className="notifications-menu">
       <button className="btn secondary notification-button" onClick={toggleOpen}>
@@ -118,10 +140,15 @@ export function NotificationsMenu({ projects = [], user }) {
           ) : (
             <div className="notification-list">
               {notifications.map((notification) => (
-                <button
+                <div
                   key={notification.id}
+                  role="button"
+                  tabIndex={0}
                   className={`notification-item ${notification.readAt ? "" : "unread"}`}
                   onClick={() => handleOpenNotification(notification)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") handleOpenNotification(notification);
+                  }}
                 >
                   <span />
                   <div>
@@ -130,8 +157,18 @@ export function NotificationsMenu({ projects = [], user }) {
                     <small>
                       {projectNameById.get(notification.projectId) || notification.projectId || "Workspace"} - {notification.time}
                     </small>
+                    {notification.type === "project.invite" && (
+                      <span className="notification-actions">
+                        <button type="button" className="btn secondary" onClick={(event) => handleInviteAction(event, notification, false)}>
+                          Recusar
+                        </button>
+                        <button type="button" className="btn primary" onClick={(event) => handleInviteAction(event, notification, true)}>
+                          Aceitar
+                        </button>
+                      </span>
+                    )}
                   </div>
-                </button>
+                </div>
               ))}
             </div>
           )}
