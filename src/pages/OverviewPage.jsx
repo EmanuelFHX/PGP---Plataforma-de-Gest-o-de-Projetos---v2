@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ActivityPanel, QuickActions } from "../components/Activity.jsx";
 import { KanbanPreview } from "../components/Kanban.jsx";
+import { OnboardingGuide } from "../components/OnboardingGuide.jsx";
 import { ProjectFocus } from "../components/ProjectFocus.jsx";
 import { Hero, PanelHeader, SummaryCard } from "../components/ui.jsx";
 import { useProjects } from "../contexts/ProjectContext.jsx";
@@ -61,6 +62,8 @@ export function OverviewPage() {
       <div className="data-source">
         {projectSource === "database" ? "Visão geral conectada à sua sessão" : "Base indisponível: crie ou recarregue seus projetos"}
       </div>
+
+      <OnboardingGuide activeProject={activeProject} projects={projects} tasks={tasks} />
 
       <section className="overview-grid">
         <ProjectFocus project={activeProject} />

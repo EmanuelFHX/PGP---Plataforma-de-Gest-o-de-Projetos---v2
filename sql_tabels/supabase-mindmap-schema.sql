@@ -31,6 +31,71 @@ for select
 to authenticated
 using (user_id = (select auth.uid()));
 
+create table if not exists public.mindmap_connections (
+  id text primary key,
+  project_id text not null references public.projects(id) on delete cascade,
+  source_node_id text not null references public.mindmap_nodes(id) on delete cascade,
+  target_node_id text not null references public.mindmap_nodes(id) on delete cascade,
+  label text not null default '',
+  tone text not null default 'blue',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (source_node_id <> target_node_id),
+  unique (project_id, source_node_id, target_node_id)
+);
+
+create index if not exists mindmap_connections_project_id_idx on public.mindmap_connections(project_id);
+create index if not exists mindmap_connections_source_idx on public.mindmap_connections(source_node_id);
+create index if not exists mindmap_connections_target_idx on public.mindmap_connections(target_node_id);
+
+alter table public.mindmap_connections enable row level security;
+
+grant select, insert, update, delete on table public.mindmap_connections to authenticated;
+
+drop policy if exists "mindmap_connections_select_project_member" on public.mindmap_connections;
+drop policy if exists "mindmap_connections_insert_project_editor" on public.mindmap_connections;
+drop policy if exists "mindmap_connections_update_project_editor" on public.mindmap_connections;
+drop policy if exists "mindmap_connections_delete_project_editor" on public.mindmap_connections;
+
+create policy "mindmap_connections_select_project_member"
+on public.mindmap_connections
+for select
+to authenticated
+using (public.is_project_member(project_id));
+
+create policy "mindmap_connections_insert_project_editor"
+on public.mindmap_connections
+for insert
+to authenticated
+with check (
+  public.can_edit_project(project_id)
+  and exists (
+    select 1
+    from public.mindmap_nodes source_node
+    where source_node.id = mindmap_connections.source_node_id
+      and source_node.project_id = mindmap_connections.project_id
+  )
+  and exists (
+    select 1
+    from public.mindmap_nodes target_node
+    where target_node.id = mindmap_connections.target_node_id
+      and target_node.project_id = mindmap_connections.project_id
+  )
+);
+
+create policy "mindmap_connections_update_project_editor"
+on public.mindmap_connections
+for update
+to authenticated
+using (public.can_edit_project(project_id))
+with check (public.can_edit_project(project_id));
+
+create policy "mindmap_connections_delete_project_editor"
+on public.mindmap_connections
+for delete
+to authenticated
+using (public.can_edit_project(project_id));
+
 create policy "Usuários criam nós nos próprios projetos"
 on public.mindmap_nodes
 for insert

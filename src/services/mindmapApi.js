@@ -1,6 +1,7 @@
 import { hasSupabaseConfig, supabase } from "./supabaseClient.js";
 
 const NODE_SELECT = "id,project_id,title,description,category,tone,x,y,created_at,updated_at";
+const CONNECTION_SELECT = "id,project_id,source_node_id,target_node_id,label,tone,created_at";
 
 export async function getMindmapNodes(projectId) {
   if (!projectId) return [];
@@ -63,6 +64,55 @@ export async function deleteMindmapNode(id) {
   throw new Error("A API local ainda não possui CRUD de mapa mental.");
 }
 
+export async function getMindmapConnections(projectId) {
+  if (!projectId) return [];
+
+  if (hasSupabaseConfig) {
+    const { data, error } = await supabase
+      .from("mindmap_connections")
+      .select(CONNECTION_SELECT)
+      .eq("project_id", projectId)
+      .order("created_at", { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return data.map(mapConnection);
+  }
+
+  return [];
+}
+
+export async function createMindmapConnection(projectId, input) {
+  if (!projectId) throw new Error("Selecione um projeto antes de conectar nos.");
+  if (!input.sourceNodeId || !input.targetNodeId) throw new Error("Escolha dois nos para criar a conexao.");
+  if (input.sourceNodeId === input.targetNodeId) throw new Error("Escolha dois nos diferentes.");
+
+  const payload = toSupabaseConnection(projectId, input);
+
+  if (hasSupabaseConfig) {
+    const { data, error } = await supabase
+      .from("mindmap_connections")
+      .insert(payload)
+      .select(CONNECTION_SELECT)
+      .single();
+
+    if (error) throw new Error(error.message);
+    return mapConnection(data);
+  }
+
+  throw new Error("A API local ainda nao possui conexoes de mapa mental.");
+}
+
+export async function deleteMindmapConnection(id) {
+  if (hasSupabaseConfig) {
+    const { error } = await supabase.from("mindmap_connections").delete().eq("id", id);
+
+    if (error) throw new Error(error.message);
+    return;
+  }
+
+  throw new Error("A API local ainda nao possui conexoes de mapa mental.");
+}
+
 function mapNode(node) {
   return {
     id: node.id,
@@ -76,6 +126,17 @@ function mapNode(node) {
   };
 }
 
+function mapConnection(connection) {
+  return {
+    id: connection.id,
+    projectId: connection.project_id,
+    sourceNodeId: connection.source_node_id,
+    targetNodeId: connection.target_node_id,
+    label: connection.label || "",
+    tone: connection.tone || "blue",
+  };
+}
+
 function toSupabaseNode(projectId, input, existingId) {
   return {
     id: existingId || input.id || crypto.randomUUID(),
@@ -86,6 +147,17 @@ function toSupabaseNode(projectId, input, existingId) {
     tone: input.tone || "blue",
     x: clamp(Number(input.x ?? 50), 8, 92),
     y: clamp(Number(input.y ?? 50), 8, 92),
+  };
+}
+
+function toSupabaseConnection(projectId, input) {
+  return {
+    id: input.id || crypto.randomUUID(),
+    project_id: projectId,
+    source_node_id: input.sourceNodeId,
+    target_node_id: input.targetNodeId,
+    label: input.label?.trim() || "",
+    tone: input.tone || "blue",
   };
 }
 

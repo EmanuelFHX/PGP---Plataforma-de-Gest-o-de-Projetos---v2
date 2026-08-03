@@ -1,19 +1,34 @@
+import { Maximize2, Move, ZoomIn, ZoomOut } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { emptyMindmapNodeForm, formFromMindmapNode, MindmapNodeModal, payloadFromMindmapNodeForm } from "../components/MindmapNodeModal.jsx";
 import { Hero } from "../components/ui.jsx";
 import { useProjects } from "../contexts/ProjectContext.jsx";
 import { useWorkspaceUi } from "../contexts/WorkspaceUiContext.jsx";
 import { createActivityEvent } from "../services/activityApi.js";
-import { createMindmapNode, deleteMindmapNode, getMindmapNodes, updateMindmapNode } from "../services/mindmapApi.js";
+import {
+  createMindmapConnection,
+  createMindmapNode,
+  deleteMindmapConnection,
+  deleteMindmapNode,
+  getMindmapConnections,
+  getMindmapNodes,
+  updateMindmapNode,
+} from "../services/mindmapApi.js";
 import { filterByQuery } from "../utils/search.js";
 
 export function MindmapPage() {
   const canvasRef = useRef(null);
+  const panStartRef = useRef(null);
   const { activeProject, canEditActiveProject } = useProjects();
   const { searchQuery } = useWorkspaceUi();
   const [nodes, setNodes] = useState([]);
+  const [connections, setConnections] = useState([]);
   const [source, setSource] = useState("loading");
   const [draggingId, setDraggingId] = useState(null);
+  const [isPanning, setIsPanning] = useState(false);
+  const [mode, setMode] = useState("move");
+  const [view, setView] = useState({ zoom: 1, panX: 0, panY: 0 });
+  const [connectionSourceId, setConnectionSourceId] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingNode, setEditingNode] = useState(null);
   const [form, setForm] = useState(emptyMindmapNodeForm);
@@ -42,19 +57,25 @@ export function MindmapPage() {
   async function loadNodes(active = true) {
     if (!activeProject) {
       setNodes([]);
+      setConnections([]);
       setSource("database");
       return;
     }
 
     try {
-      const items = await getMindmapNodes(activeProject.id);
+      const [items, linkedItems] = await Promise.all([
+        getMindmapNodes(activeProject.id),
+        getMindmapConnections(activeProject.id).catch(() => []),
+      ]);
       if (!active) return;
 
       setNodes(items);
+      setConnections(linkedItems);
       setSource("database");
     } catch {
       if (!active) return;
       setNodes([]);
+      setConnections([]);
       setSource("unavailable");
     }
   }
@@ -141,6 +162,7 @@ export function MindmapPage() {
         entityId: editingNode.id,
       });
       setNodes((current) => current.filter((node) => node.id !== editingNode.id));
+      setConnections((current) => current.filter((connection) => connection.sourceNodeId !== editingNode.id && connection.targetNodeId !== editingNode.id));
       closeModal();
     } catch (error) {
       setFeedback(mindmapWriteError(error));
@@ -157,17 +179,32 @@ export function MindmapPage() {
   }
 
   function handlePointerMove(event) {
-    if (!canEditActiveProject || !draggingId || !canvasRef.current) return;
+    if (isPanning && panStartRef.current) {
+      const nextPanX = panStartRef.current.panX + event.clientX - panStartRef.current.clientX;
+      const nextPanY = panStartRef.current.panY + event.clientY - panStartRef.current.clientY;
+      setView((current) => ({ ...current, panX: nextPanX, panY: nextPanY }));
+      return;
+    }
+
+    if (!canEditActiveProject || mode !== "move" || !draggingId || !canvasRef.current) return;
 
     const rect = canvasRef.current.getBoundingClientRect();
-    const x = clamp(((event.clientX - rect.left) / rect.width) * 100, 8, 92);
-    const y = clamp(((event.clientY - rect.top) / rect.height) * 100, 8, 92);
+    const worldX = (event.clientX - rect.left - view.panX) / view.zoom;
+    const worldY = (event.clientY - rect.top - view.panY) / view.zoom;
+    const x = clamp((worldX / rect.width) * 100, 8, 92);
+    const y = clamp((worldY / rect.height) * 100, 8, 92);
 
     setNodes((current) => current.map((node) => (node.id === draggingId ? { ...node, x, y } : node)));
   }
 
   async function handlePointerUp() {
-    if (!canEditActiveProject || !draggingId) return;
+    if (isPanning) {
+      setIsPanning(false);
+      panStartRef.current = null;
+      return;
+    }
+
+    if (!canEditActiveProject || mode !== "move" || !draggingId) return;
 
     const movedNode = nodes.find((node) => node.id === draggingId);
     setDraggingId(null);
@@ -193,7 +230,100 @@ export function MindmapPage() {
     }
   }
 
+  async function handleConnectNode(targetNode) {
+    if (!canEditActiveProject || mode !== "connect") return;
+
+    if (!connectionSourceId) {
+      setConnectionSourceId(targetNode.id);
+      setFeedback("");
+      return;
+    }
+
+    if (connectionSourceId === targetNode.id) {
+      setConnectionSourceId("");
+      setFeedback("Escolha outro no para concluir a conexao.");
+      return;
+    }
+
+    const alreadyConnected = connections.some(
+      (connection) => connection.sourceNodeId === connectionSourceId && connection.targetNodeId === targetNode.id,
+    );
+
+    if (alreadyConnected) {
+      setConnectionSourceId("");
+      setFeedback("Essa conexao ja existe.");
+      return;
+    }
+
+    try {
+      const saved = await createMindmapConnection(activeProject.id, {
+        sourceNodeId: connectionSourceId,
+        targetNodeId: targetNode.id,
+      });
+
+      await createActivityEvent({
+        projectId: activeProject.id,
+        type: "mindmap.connected",
+        title: "Nos conectados",
+        description: "Uma nova conexao foi criada no mapa mental.",
+        entityType: "mindmap",
+        entityId: saved.id,
+      });
+
+      setConnections((current) => [...current, saved]);
+      setConnectionSourceId("");
+      setFeedback("");
+    } catch (error) {
+      setFeedback(mindmapWriteError(error));
+    }
+  }
+
+  async function handleDeleteConnection(connection) {
+    if (!canEditActiveProject) return;
+
+    try {
+      await deleteMindmapConnection(connection.id);
+      setConnections((current) => current.filter((item) => item.id !== connection.id));
+      setFeedback("");
+    } catch (error) {
+      setFeedback(mindmapWriteError(error));
+    }
+  }
+
+  function handleCanvasPointerDown(event) {
+    if (event.target.closest?.(".mind-node") || event.target.closest?.(".mindmap-link")) return;
+
+    setIsPanning(true);
+    panStartRef.current = {
+      clientX: event.clientX,
+      clientY: event.clientY,
+      panX: view.panX,
+      panY: view.panY,
+    };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  function handleCanvasWheel(event) {
+    if (!event.ctrlKey && !event.metaKey) return;
+
+    event.preventDefault();
+    const direction = event.deltaY > 0 ? -1 : 1;
+    setView((current) => ({ ...current, zoom: clampZoom(current.zoom + direction * 0.1) }));
+  }
+
+  function zoomBy(delta) {
+    setView((current) => ({ ...current, zoom: clampZoom(current.zoom + delta) }));
+  }
+
+  function resetView() {
+    setView({ zoom: 1, panX: 0, panY: 0 });
+  }
+
   const visibleNodes = useMemo(() => filterByQuery(nodes, searchQuery, ["title", "description", "category", "tone"]), [nodes, searchQuery]);
+  const visibleNodeIds = useMemo(() => new Set(visibleNodes.map((node) => node.id)), [visibleNodes]);
+  const visibleConnections = connections.filter(
+    (connection) => visibleNodeIds.has(connection.sourceNodeId) && visibleNodeIds.has(connection.targetNodeId),
+  );
   const categories = Array.from(new Set(nodes.map((node) => node.category || "Geral")));
 
   return (
@@ -227,18 +357,54 @@ export function MindmapPage() {
 
       <section className="panel map-panel">
         <div className="tool-row">
-          <button className="active">Mover</button>
-          {canEditActiveProject && <button>Editar</button>}
+          <button className={mode === "move" ? "active" : ""} onClick={() => { setMode("move"); setConnectionSourceId(""); }}>
+            Mover
+          </button>
+          {canEditActiveProject && (
+            <button className={mode === "connect" ? "active" : ""} onClick={() => { setMode("connect"); setConnectionSourceId(""); }}>
+              Conectar
+            </button>
+          )}
+          {canEditActiveProject && (
+            <button className={mode === "edit" ? "active" : ""} onClick={() => { setMode("edit"); setConnectionSourceId(""); }}>
+              Editar
+            </button>
+          )}
           <button>Categorias: {categories.length}</button>
+        </div>
+        {mode === "connect" && (
+          <p className="map-helper">
+            {connectionSourceId ? "Agora clique no conector de entrada do no de destino." : "Clique no conector de saida de um no para iniciar a ligacao."}
+          </p>
+        )}
+        {feedback && <p className="form-feedback neutral-feedback map-feedback">{feedback}</p>}
+        <div className="map-view-toolbar" aria-label="Controles de visualizacao do canvas">
+          <button type="button" onClick={() => zoomBy(-0.15)} title="Reduzir zoom">
+            <ZoomOut size={17} />
+          </button>
+          <strong>{Math.round(view.zoom * 100)}%</strong>
+          <button type="button" onClick={() => zoomBy(0.15)} title="Ampliar zoom">
+            <ZoomIn size={17} />
+          </button>
+          <button type="button" onClick={resetView} title="Resetar visualizacao">
+            <Maximize2 size={17} />
+          </button>
+          <span title="Arraste o fundo do canvas para mover a area">
+            <Move size={16} />
+          </span>
         </div>
         <div
           ref={canvasRef}
-          className={`canvas ${visibleNodes.length === 0 ? "empty-canvas" : ""}`}
+          className={`canvas ${visibleNodes.length === 0 ? "empty-canvas" : ""} ${isPanning ? "panning" : ""} mode-${mode}`}
+          onPointerDown={handleCanvasPointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
+          onWheel={handleCanvasWheel}
         >
-          <MindmapLines nodes={visibleNodes} />
+          <div className="canvas-camera" style={{ transform: `translate(${view.panX}px, ${view.panY}px)` }}>
+            <div className="canvas-world" style={{ transform: `scale(${view.zoom})` }}>
+          <MindmapLines connections={visibleConnections} nodes={visibleNodes} onDeleteConnection={handleDeleteConnection} />
           {visibleNodes.length === 0 && (
             <div className="map-empty-state">
               <strong>{searchQuery ? "Nenhum nó encontrado" : "Nenhum nó real criado"}</strong>
@@ -249,16 +415,21 @@ export function MindmapPage() {
             <MindNode
               key={node.id}
               canEdit={canEditActiveProject}
+              connectionSourceId={connectionSourceId}
+              mode={mode}
               node={node}
               isDragging={draggingId === node.id}
+              onConnect={() => handleConnectNode(node)}
               onEdit={() => openEdit(node)}
               onPointerDown={(event) => {
-                if (!canEditActiveProject) return;
+                if (!canEditActiveProject || mode !== "move") return;
                 event.currentTarget.setPointerCapture(event.pointerId);
                 setDraggingId(node.id);
               }}
             />
           ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -278,31 +449,88 @@ export function MindmapPage() {
   );
 }
 
-function MindmapLines({ nodes }) {
-  if (nodes.length < 2) return null;
+function MindmapLines({ connections, nodes, onDeleteConnection }) {
+  if (connections.length === 0) return null;
 
-  const [first, ...rest] = nodes;
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
 
   return (
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-      {rest.map((node) => (
-        <path key={`${first.id}-${node.id}`} d={`M${first.x} ${first.y} L${node.x} ${node.y}`} />
-      ))}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mindmap-connections">
+      {connections.map((connection) => {
+        const sourceNode = nodesById.get(connection.sourceNodeId);
+        const targetNode = nodesById.get(connection.targetNodeId);
+
+        if (!sourceNode || !targetNode) return null;
+
+        const startX = clamp(sourceNode.x + 7, 0, 100);
+        const startY = sourceNode.y;
+        const endX = clamp(targetNode.x - 7, 0, 100);
+        const endY = targetNode.y;
+        const controlOffset = Math.max(10, Math.abs(endX - startX) * 0.42);
+        const d = `M${startX} ${startY} C${startX + controlOffset} ${startY}, ${endX - controlOffset} ${endY}, ${endX} ${endY}`;
+
+        return (
+          <g key={connection.id} className={`mindmap-link ${connection.tone || "blue"}`}>
+            <path d={d} />
+            <circle
+              cx={(startX + endX) / 2}
+              cy={(startY + endY) / 2}
+              r="1.25"
+              tabIndex="0"
+              role="button"
+              onClick={() => onDeleteConnection(connection)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") onDeleteConnection(connection);
+              }}
+              aria-label="Remover conexao"
+            />
+          </g>
+        );
+      })}
     </svg>
   );
 }
 
-function MindNode({ canEdit, node, isDragging, onEdit, onPointerDown }) {
+function MindNode({ canEdit, connectionSourceId, mode, node, isDragging, onConnect, onEdit, onPointerDown }) {
+  const isConnectionSource = connectionSourceId === node.id;
+
   return (
     <article
-      className={`mind-node ${node.tone || ""} ${isDragging ? "dragging" : ""}`}
+      className={`mind-node ${node.tone || ""} ${isDragging ? "dragging" : ""} ${isConnectionSource ? "connecting" : ""}`}
       style={{ left: `${node.x}%`, top: `${node.y}%` }}
+      onClick={() => {
+        if (canEdit && mode === "edit") onEdit();
+      }}
       onPointerDown={onPointerDown}
     >
+      {canEdit && mode === "connect" && (
+        <>
+          <button
+            type="button"
+            className="node-connector input"
+            onClick={(event) => {
+              event.stopPropagation();
+              onConnect();
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            aria-label={`Conectar entrada de ${node.title}`}
+          />
+          <button
+            type="button"
+            className="node-connector output"
+            onClick={(event) => {
+              event.stopPropagation();
+              onConnect();
+            }}
+            onPointerDown={(event) => event.stopPropagation()}
+            aria-label={`Conectar saida de ${node.title}`}
+          />
+        </>
+      )}
       <span>{node.category}</span>
       <strong>{node.title}</strong>
       <p>{node.description}</p>
-      {canEdit && (
+      {canEdit && mode !== "connect" && (
         <button
           onClick={(event) => {
             event.stopPropagation();
@@ -320,6 +548,11 @@ function MindNode({ canEdit, node, isDragging, onEdit, onPointerDown }) {
 function clamp(value, min, max) {
   if (Number.isNaN(value)) return min;
   return Math.min(max, Math.max(min, value));
+}
+
+function clampZoom(value) {
+  if (Number.isNaN(value)) return 1;
+  return Math.min(2.4, Math.max(0.45, value));
 }
 
 function mindmapWriteError(error) {

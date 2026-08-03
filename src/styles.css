@@ -783,6 +783,87 @@ button:disabled {
   margin-bottom: 24px;
 }
 
+.onboarding-guide {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 24px;
+  border-color: #24496e;
+  background: linear-gradient(135deg, rgba(19, 42, 68, 0.92), rgba(16, 24, 39, 0.96));
+}
+
+.onboarding-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.onboarding-head h3 {
+  margin: 6px 0 6px;
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.onboarding-head p {
+  max-width: 720px;
+  margin: 0;
+}
+
+.onboarding-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.onboarding-steps button {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #101827;
+  color: var(--muted);
+  padding: 14px;
+  text-align: left;
+}
+
+.onboarding-steps button.done {
+  border-color: #1f6a51;
+  background: #10251f;
+}
+
+.onboarding-steps svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--blue);
+}
+
+.onboarding-steps button.done svg {
+  color: var(--green);
+}
+
+.onboarding-steps span,
+.onboarding-steps strong,
+.onboarding-steps small {
+  display: block;
+  min-width: 0;
+}
+
+.onboarding-steps strong {
+  color: var(--text);
+}
+
+.onboarding-steps small {
+  margin-top: 4px;
+  color: var(--faint);
+  line-height: 1.35;
+}
+
+.onboarding-guide > .btn {
+  justify-self: start;
+}
+
 .project-focus {
   overflow: hidden;
   background: linear-gradient(135deg, #132a44, #101827 72%);
@@ -1466,20 +1547,86 @@ button:disabled {
   margin: -8px 0 18px;
 }
 
-.github-connection-status {
-  display: flex;
-  flex: 1 1 260px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px 12px;
-  color: var(--muted);
-  font-size: 0.88rem;
-  font-weight: 800;
+.github-control-bar {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) minmax(280px, 1.15fr) auto;
+  align-items: stretch;
+  gap: 14px;
 }
 
-.github-connection-status strong {
+.github-status-card,
+.github-toolbar {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #101827;
+  padding: 14px 16px;
+}
+
+.github-status-card {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+}
+
+.github-status-card strong,
+.github-status-card small {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.github-status-card strong {
   color: var(--text);
+  font-size: 0.95rem;
+}
+
+.github-status-card small {
+  color: var(--muted);
+  font-weight: 750;
+  line-height: 1.35;
+}
+
+.github-connection-status {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 14px;
+}
+
+.github-connection-status .section-label,
+.github-connection-status > strong,
+.github-connection-status > small {
+  grid-column: 1;
+}
+
+.github-connection-status > button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+
+.github-connect-button {
+  min-height: 42px;
+  border-color: #285887;
+  background: #14243a;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.github-toolbar {
+  display: grid;
+  align-content: center;
+  gap: 10px;
+}
+
+.github-toolbar > div {
+  display: flex;
+  gap: 10px;
+}
+
+.github-toolbar .btn {
+  min-height: 42px;
+  white-space: nowrap;
 }
 
 .link-button {
@@ -1665,6 +1812,94 @@ button:disabled {
 
 .settings-modal {
   width: min(820px, 100%);
+}
+
+.help-modal {
+  width: min(920px, 100%);
+}
+
+.help-content {
+  display: grid;
+  gap: 22px;
+  padding: 24px;
+}
+
+.help-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.help-flow article {
+  display: flex;
+  min-width: 0;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #0c1424;
+  padding: 16px;
+}
+
+.help-flow article > span {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 999px;
+  background: #12325a;
+  color: var(--blue);
+  font-weight: 950;
+}
+
+.help-flow strong,
+.help-modules strong {
+  display: block;
+  color: var(--text);
+}
+
+.help-flow p,
+.help-modules small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.help-modules {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.help-modules button {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #111a2b;
+  color: var(--muted);
+  padding: 14px;
+  text-align: left;
+}
+
+.help-modules button:hover,
+.help-modules button.active {
+  border-color: #285887;
+  background: #14243a;
+}
+
+.help-modules svg {
+  flex: 0 0 auto;
+  color: var(--blue);
+}
+
+.help-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
 }
 
 .settings-shell {
@@ -2310,6 +2545,45 @@ button:disabled {
   color: var(--blue);
 }
 
+.map-view-toolbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  width: max-content;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #101827;
+  padding: 8px;
+}
+
+.map-view-toolbar button,
+.map-view-toolbar span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #0c1424;
+  color: var(--muted);
+}
+
+.map-view-toolbar button:hover {
+  border-color: #315982;
+  color: var(--text);
+}
+
+.map-view-toolbar strong {
+  min-width: 54px;
+  color: var(--text);
+  font-size: 0.86rem;
+  text-align: center;
+}
+
 .canvas {
   position: relative;
   overflow: hidden;
@@ -2317,6 +2591,25 @@ button:disabled {
   border: 1px solid var(--line);
   border-radius: 24px;
   background: #091221;
+  cursor: grab;
+  touch-action: none;
+}
+
+.canvas.panning {
+  cursor: grabbing;
+}
+
+.canvas-camera,
+.canvas-world {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: top left;
+}
+
+.canvas-world {
+  transition: transform 120ms ease;
 }
 
 .canvas svg {
@@ -2330,6 +2623,29 @@ button:disabled {
   fill: none;
   stroke: #1d5c82;
   stroke-width: 0.18;
+}
+
+.mindmap-connections {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mindmap-link path {
+  stroke: #1d7fb2;
+  stroke-width: 0.28;
+  filter: drop-shadow(0 0 5px rgba(46, 144, 210, 0.24));
+}
+
+.mindmap-link circle {
+  fill: #10243d;
+  stroke: #4c9df3;
+  stroke-width: 0.28;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.mindmap-link circle:hover {
+  fill: #4c9df3;
 }
 
 .mind-node {
@@ -2348,10 +2664,23 @@ button:disabled {
   z-index: 1;
 }
 
+.canvas.mode-connect .mind-node {
+  cursor: default;
+}
+
+.canvas.mode-edit .mind-node {
+  cursor: pointer;
+}
+
 .mind-node.dragging {
   border-color: #4c9df3;
   cursor: grabbing;
   z-index: 2;
+}
+
+.mind-node.connecting {
+  border-color: #66b7ff;
+  box-shadow: 0 0 0 2px rgba(76, 157, 243, 0.22), 0 20px 60px rgba(11, 18, 32, 0.35);
 }
 
 .mind-node span {
@@ -2363,7 +2692,7 @@ button:disabled {
   margin: 10px 0 0;
 }
 
-.mind-node button {
+.mind-node > button:not(.node-connector) {
   width: 100%;
   margin-top: 14px;
   border: 1px solid var(--line);
@@ -2374,9 +2703,56 @@ button:disabled {
   padding: 9px 10px;
 }
 
-.mind-node button:hover {
+.mind-node > button:not(.node-connector):hover {
   color: var(--text);
   border-color: #315982;
+}
+
+.node-connector {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 2px solid #66b7ff;
+  border-radius: 999px;
+  background: #0c1424;
+  box-shadow: 0 0 0 4px rgba(76, 157, 243, 0.12);
+  cursor: crosshair;
+  transform: translateY(-50%);
+  z-index: 3;
+}
+
+.node-connector::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: inherit;
+  background: #66b7ff;
+}
+
+.node-connector.input {
+  left: -10px;
+}
+
+.node-connector.output {
+  right: -10px;
+}
+
+.node-connector:hover {
+  background: #12325a;
+  transform: translateY(-50%) scale(1.12);
+}
+
+.map-helper {
+  margin: -10px 0 14px;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.map-feedback {
+  margin: -6px 0 14px;
 }
 
 .mind-node.teal {
@@ -2437,6 +2813,7 @@ button:disabled {
   .lower-grid,
   .detail-hero,
   .detail-grid,
+  .github-control-bar,
   .github-grid,
   .wiki-layout {
     grid-template-columns: 1fr;
@@ -2445,6 +2822,12 @@ button:disabled {
   .projects-grid,
   .module-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .onboarding-steps,
+  .help-flow,
+  .help-modules {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2543,6 +2926,9 @@ button:disabled {
   }
 
   .focus-content,
+  .onboarding-steps,
+  .help-flow,
+  .help-modules,
   .kanban-preview,
   .kanban-board,
   .filter-stats,
@@ -2558,6 +2944,27 @@ button:disabled {
 
   .profile-photo-field {
     grid-row: auto;
+  }
+
+  .onboarding-head,
+  .help-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .github-connection-status {
+    grid-template-columns: 1fr;
+  }
+
+  .github-connection-status > button {
+    grid-column: auto;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 6px;
+  }
+
+  .github-toolbar > div {
+    flex-wrap: wrap;
   }
 }
 

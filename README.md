@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="./src/assets/pgp-logo.png" alt="Logo do PGP" width="180">
+<img src="./src/assets/pgp-logo-transparente.png" alt="Logo do PGP" width="180">
 
 # PGP
 
@@ -100,9 +100,11 @@ Diferente de uma demonstração baseada apenas em dados fictícios, o PGP utiliz
 ### 🧠 Mapa mental
 
 - Criação de nós
+- Conexão visual entre nós
 - Organização visual de ideias
 - Movimentação livre dos elementos
 - Persistência da posição dos nós
+- Zoom e movimentação do canvas
 - Associação do mapa mental ao contexto dos projetos
 
 ### 👥 Colaboração
@@ -151,29 +153,33 @@ Diferente de uma demonstração baseada apenas em dados fictícios, o PGP utiliz
 |:---:|:---:|
 | <img src="./docs/screenshots/00-login.png" alt="Tela de login do PGP" width="100%"> | <img src="./docs/screenshots/01-visao-geral.png" alt="Visão geral do PGP" width="100%"> |
 
-### Projetos e tarefas
+### Projetos
 
-| Projetos | Tarefas |
+| Projetos | Detalhe do projeto |
 |:---:|:---:|
-| <img src="./docs/screenshots/02-projetos.png" alt="Gestão de projetos" width="100%"> | <img src="./docs/screenshots/04-tarefas.png" alt="Gestão de tarefas" width="100%"> |
+| <img src="./docs/screenshots/02-projetos.png" alt="Gestão de projetos" width="100%"> | <img src="./docs/screenshots/03-detalhe-projeto.png" alt="Detalhe do projeto" width="100%"> |
 
-### Acompanhamento do trabalho
+### Tarefas e fluxo
 
-| Kanban | Bugs |
+| Tarefas | Kanban |
 |:---:|:---:|
-| <img src="./docs/screenshots/05-kanban.png" alt="Quadro Kanban" width="100%"> | <img src="./docs/screenshots/06-bugs.png" alt="Gestão de bugs" width="100%"> |
+| <img src="./docs/screenshots/04-tarefas.png" alt="Gestão de tarefas" width="100%"> | <img src="./docs/screenshots/05-kanban.png" alt="Quadro Kanban" width="100%"> |
 
-### Documentação e integração
+### Qualidade e documentação
 
-| Wiki | GitHub |
+| Bugs | Wiki |
 |:---:|:---:|
-| <img src="./docs/screenshots/07-wiki.png" alt="Wiki do projeto" width="100%"> | <img src="./docs/screenshots/08-github.png" alt="Integração com GitHub" width="100%"> |
+| <img src="./docs/screenshots/06-bugs.png" alt="Gestão de bugs" width="100%"> | <img src="./docs/screenshots/07-wiki.png" alt="Wiki do projeto" width="100%"> |
 
-### Planejamento e rastreabilidade
+### Integração e planejamento
 
-| Mapa mental | Histórico |
+| GitHub | Mapa mental |
 |:---:|:---:|
-| <img src="./docs/screenshots/09-mapa-mental.png" alt="Mapa mental" width="100%"> | <img src="./docs/screenshots/10-historico.png" alt="Histórico de atividades" width="100%"> |
+| <img src="./docs/screenshots/08-github.png" alt="Integração com GitHub" width="100%"> | <img src="./docs/screenshots/09-mapa-mental.png" alt="Mapa mental" width="100%"> |
+
+### Rastreabilidade
+
+![Histórico de atividades](./docs/screenshots/10-historico.png)
 
 ---
 
@@ -249,13 +255,15 @@ Supabase
 ```text
 PGP/
 ├── assets/
-│   └── pgp-logo.png
+│   ├── pgp-logo.png
+│   └── pgp-logo-transparente.png
 │
 ├── docs/
 │   └── screenshots/
 │       ├── 00-login.png
 │       ├── 01-visao-geral.png
 │       ├── 02-projetos.png
+│       ├── 03-detalhe-projeto.png
 │       ├── 04-tarefas.png
 │       ├── 05-kanban.png
 │       ├── 06-bugs.png
@@ -440,7 +448,7 @@ Depois da configuração, o botão **Conectar GitHub** inicia o fluxo OAuth, sal
 - [x] Drag-and-drop com persistência
 - [x] Gestão de bugs
 - [x] Wiki com suporte a Markdown
-- [x] Mapa mental com posição persistida
+- [x] Mapa mental com posição, conexões, zoom e pan
 - [x] Atividades recentes
 - [x] Histórico com filtros
 - [x] Participantes e permissões

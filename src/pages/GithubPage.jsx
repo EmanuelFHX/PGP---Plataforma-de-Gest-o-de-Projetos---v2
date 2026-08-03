@@ -1,3 +1,4 @@
+import { GitBranch } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { GithubRepositoryModal, emptyGithubRepositoryForm, formFromGithubRepository, payloadFromGithubRepositoryForm } from "../components/GithubRepositoryModal.jsx";
 import { Hero, MiniStat, Note, SummaryCard } from "../components/ui.jsx";
@@ -330,41 +331,54 @@ export function GithubPage() {
         ]}
       />
 
-      <div className="data-source-row">
-        <div className="data-source">
-          {source === "database"
-            ? searchQuery
-              ? `${visibleRepositories.length} repositorio(s) encontrado(s)`
-              : "Repositorios carregados do Supabase"
-            : source === "loading"
-              ? "Carregando GitHub..."
-              : "Base do GitHub indisponivel: nenhum dado falso sera exibido"}
+      <div className="data-source-row github-control-bar">
+        <div className="github-status-card">
+          <span className="section-label">DADOS</span>
+          <strong>
+            {source === "database"
+              ? searchQuery
+                ? `${visibleRepositories.length} repositorio(s) encontrado(s)`
+                : "Repositorios carregados"
+              : source === "loading"
+                ? "Carregando GitHub"
+                : "GitHub indisponivel"}
+          </strong>
+          <small>{source === "database" ? "Sincronizados com o Supabase" : "Nenhum dado falso exibido"}</small>
         </div>
-        <div className="github-connection-status">
+
+        <div className="github-status-card github-connection-status">
+          <span className="section-label">CONTA</span>
           {githubConnection ? (
             <>
-              <span>GitHub conectado como <strong>{githubConnection.username || "usuario GitHub"}</strong></span>
+              <strong>GitHub conectado</strong>
+              <small>{githubConnection.username || "usuario GitHub"}</small>
               <button className="link-button" onClick={handleDisconnectGithub} disabled={isConnectingGithub}>
                 Desconectar
               </button>
             </>
           ) : (
             <>
-              <span>Conecte sua conta para acessar repos privados.</span>
-              <button className="link-button" onClick={handleConnectGithub} disabled={isConnectingGithub}>
+              <strong>GitHub nao conectado</strong>
+              <small>Conecte sua conta para acessar repos privados.</small>
+              <button className="btn secondary github-connect-button" onClick={handleConnectGithub} disabled={isConnectingGithub}>
+                <GitBranch size={18} />
                 {isConnectingGithub ? "Conectando..." : "Conectar GitHub"}
               </button>
             </>
           )}
         </div>
+
         {canEditActiveProject && (
           <div className="github-toolbar">
-            <button className="btn secondary" disabled={!mainRepository || isSyncing} onClick={() => syncRepository(mainRepository)}>
-              {isSyncing ? "Sincronizando..." : "Sincronizar"}
-            </button>
-            <button className="btn primary" onClick={openCreate}>
-              Conectar repositorio
-            </button>
+            <span className="section-label">ACOES</span>
+            <div>
+              <button className="btn secondary" disabled={!mainRepository || isSyncing} onClick={() => syncRepository(mainRepository)}>
+                {isSyncing ? "Sincronizando..." : "Sincronizar"}
+              </button>
+              <button className="btn primary" onClick={openCreate}>
+                Conectar repositorio
+              </button>
+            </div>
           </div>
         )}
       </div>

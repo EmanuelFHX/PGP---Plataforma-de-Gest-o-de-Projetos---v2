@@ -1,13 +1,14 @@
-import { LogOut, Search, Settings2 } from "lucide-react";
+import { CircleHelp, LogOut, Search, Settings2 } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { NotificationsMenu } from "../components/NotificationsMenu.jsx";
+import { HelpModal } from "../components/HelpModal.jsx";
 import { ProfileModal } from "../components/ProfileModal.jsx";
 import { SettingsModal } from "../components/SettingsModal.jsx";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { useProjects } from "../contexts/ProjectContext.jsx";
 import { useWorkspaceUi, WorkspaceUiProvider } from "../contexts/WorkspaceUiContext.jsx";
-import pgpLogo from "../assets/pgp-symbol.png";
+import pgpLogo from "../assets/pgp-logo-transparente.png";
 import { buttonIcon, detailMeta, navItems, viewMeta } from "../data/navigation.js";
 import { getPendingProjectInvites, respondProjectInvite } from "../services/projectMembersApi.js";
 import { profileInitials, profileName } from "../services/profilesApi.js";
@@ -21,6 +22,7 @@ export function AppLayout() {
   const { activeProject, activeProjectRole, canEditActiveProject, canManageActiveProject, refreshProjects } = useProjects();
   const { profile, setProfile, user } = useAuth();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [settings, setSettings] = useState(loadWorkspaceSettings);
   const [settingsFeedback, setSettingsFeedback] = useState("");
@@ -102,6 +104,7 @@ export function AppLayout() {
     <div className={`app-shell ${settings.compactDensity ? "compact-density" : ""}`}>
       <Sidebar
         pathname={location.pathname}
+        onOpenHelp={() => setIsHelpOpen(true)}
         onOpenProfile={() => setIsProfileOpen(true)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         profile={profile}
@@ -127,6 +130,7 @@ export function AppLayout() {
         </WorkspaceUiProvider>
       </main>
       {isProfileOpen && <ProfileModal profile={profile} user={user} onClose={() => setIsProfileOpen(false)} onSaved={setProfile} />}
+      {isHelpOpen && <HelpModal currentPath={location.pathname} onClose={() => setIsHelpOpen(false)} />}
       {isSettingsOpen && (
         <SettingsModal
           feedback={settingsFeedback}
@@ -204,7 +208,7 @@ function ProjectRoleNotice({ canEdit, canManage, isProjectScoped, project, role 
   );
 }
 
-function Sidebar({ pathname, onOpenProfile, onOpenSettings, profile, settings, user }) {
+function Sidebar({ pathname, onOpenHelp, onOpenProfile, onOpenSettings, profile, settings, user }) {
   const navigate = useNavigate();
   const userLabel = profileName(profile, user);
   const userSubtitle = profile?.username ? `@${profile.username}` : profile?.roleTitle || user?.email || "Workspace principal";
@@ -229,6 +233,10 @@ function Sidebar({ pathname, onOpenProfile, onOpenSettings, profile, settings, u
       </nav>
 
       <div className="sidebar-footer">
+        <button className="settings" onClick={onOpenHelp}>
+          <CircleHelp size={18} />
+          Guia rapido
+        </button>
         <button className="settings" onClick={onOpenSettings}>
           <Settings2 size={18} />
           Configurações
