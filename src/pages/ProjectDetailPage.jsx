@@ -13,7 +13,7 @@ import { getGithubRepositories } from "../services/githubApi.js";
 import { getMindmapNodes } from "../services/mindmapApi.js";
 import { addProjectMember, getProjectMembers, removeProjectMember, updateProjectMemberRole } from "../services/projectMembersApi.js";
 import { getProfilesForProject, profileInitials, profileName } from "../services/profilesApi.js";
-import { getProject, updateProject } from "../services/projectsApi.js";
+import { deleteProject, getProject, updateProject } from "../services/projectsApi.js";
 import { buildTaskStats, createTask, getTasks } from "../services/tasksApi.js";
 import { getWikiPages } from "../services/wikiApi.js";
 
@@ -168,6 +168,34 @@ export function ProjectDetailPage() {
       setForm(formFromProject(updated));
       await refreshProjects();
       setIsEditOpen(false);
+    } catch (error) {
+      setFeedback(projectWriteError(error));
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeleteProject() {
+    if (!isOwner || !project) return;
+
+    const confirmed = window.confirm(`Excluir o projeto "${project.name}"? Esta acao nao pode ser desfeita.`);
+    if (!confirmed) return;
+
+    setIsSaving(true);
+    setFeedback("");
+
+    try {
+      await createActivityEvent({
+        projectId: project.id,
+        type: "project.deleted",
+        title: "Projeto excluido",
+        description: `${project.name} foi removido do workspace.`,
+        entityType: "project",
+        entityId: project.id,
+      }).catch(() => null);
+      await deleteProject(project.id);
+      await refreshProjects();
+      navigate("/projetos", { replace: true });
     } catch (error) {
       setFeedback(projectWriteError(error));
     } finally {
@@ -475,6 +503,7 @@ export function ProjectDetailPage() {
 
       {isEditOpen && form && (
         <ProjectFormModal
+          canDelete={isOwner}
           feedback={feedback}
           form={form}
           isSaving={isSaving}
@@ -484,6 +513,7 @@ export function ProjectDetailPage() {
             setIsEditOpen(false);
             setFeedback("");
           }}
+          onDelete={handleDeleteProject}
           onSubmit={handleEditProject}
         />
       )}

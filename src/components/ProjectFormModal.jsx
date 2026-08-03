@@ -39,12 +39,14 @@ export function payloadFromForm(form) {
 }
 
 export function ProjectFormModal({
+  canDelete = false,
   feedback,
   form,
   isSaving,
   mode = "create",
   onChange,
   onClose,
+  onDelete,
   onSubmit,
 }) {
   function updateField(field, value) {
@@ -132,7 +134,13 @@ export function ProjectFormModal({
 
           {feedback && <p className="form-feedback">{feedback}</p>}
 
-          <div className="modal-actions">
+          <div className={canDelete ? "modal-actions split" : "modal-actions"}>
+            {canDelete && (
+              <button type="button" className="btn secondary danger-button" onClick={onDelete} disabled={isSaving}>
+                Excluir projeto
+              </button>
+            )}
+            {canDelete && <span />}
             <button type="button" className="btn secondary" onClick={onClose}>
               Cancelar
             </button>

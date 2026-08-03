@@ -963,6 +963,10 @@ button:disabled {
   margin-bottom: 24px;
 }
 
+.detail-grid .panel {
+  min-width: 0;
+}
+
 .panel-header {
   display: flex;
   align-items: flex-start;
@@ -980,10 +984,16 @@ button:disabled {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin-top: 24px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .kanban-preview.compact {
-  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  grid-template-columns: repeat(4, minmax(112px, 1fr));
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
 }
 
 .kanban-preview section,
@@ -995,6 +1005,11 @@ button:disabled {
   padding: 16px;
 }
 
+.kanban-preview.compact section {
+  min-width: 112px;
+  padding: 14px;
+}
+
 .kanban-preview h4,
 .kanban-column h3 {
   display: flex;
@@ -1003,6 +1018,11 @@ button:disabled {
   gap: 10px;
   margin: 0 0 16px;
   color: var(--text);
+}
+
+.kanban-preview h4 {
+  overflow-wrap: anywhere;
+  line-height: 1.15;
 }
 
 .kanban-column h3 span {
@@ -1044,6 +1064,10 @@ button:disabled {
   background: #111a2b;
 }
 
+.kanban-preview.compact article {
+  padding: 14px;
+}
+
 .kanban-card {
   cursor: grab;
 }
@@ -1073,6 +1097,10 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.kanban-preview article div {
+  flex-wrap: wrap;
 }
 
 .kanban-preview small,

@@ -107,6 +107,26 @@ export async function updateProject(id, input) {
   return response.json();
 }
 
+export async function deleteProject(id) {
+  if (hasSupabaseConfig) {
+    const { error } = await supabase.from("projects").delete().eq("id", id);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    return;
+  }
+
+  const response = await fetch(`${API_URL}/projects/${id}`, {
+    method: "DELETE",
+  });
+
+  if (!response.ok) {
+    throw new Error("NÃ£o foi possÃ­vel excluir o projeto.");
+  }
+}
+
 export function slugifyProjectName(value) {
   return value
     .normalize("NFD")
